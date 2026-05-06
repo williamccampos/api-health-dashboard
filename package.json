@@ -1,0 +1,18 @@
+{
+  "name": "api-health-dashboard",
+  "version": "0.1.0",
+  "description": "Real-time API health monitoring dashboard with configurable alerts",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "keywords": ["api", "monitoring", "health-check", "dashboard", "alerts"],
+  "author": "William Campos",
+  "license": "MIT",
+  "dependencies": {
+    "js-yaml": "4.1.0",
+    "mongodb": "6.12.0",
+    "ws": "8.18.0"
+  }
+}

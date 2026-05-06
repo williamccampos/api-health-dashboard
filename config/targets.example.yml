@@ -1,0 +1,31 @@
+targets:
+  - name: Example API
+    url: https://httpstat.us/200
+    method: GET
+    interval: 30s
+    timeout: 5s
+    expected_status: 200
+
+  - name: Slow Endpoint
+    url: https://httpstat.us/200?sleep=3000
+    method: GET
+    interval: 60s
+    timeout: 5s
+    expected_status: 200
+
+alerts:
+  telegram:
+    enabled: false
+    bot_token: ${TG_BOT_TOKEN}
+    chat_id: ${TG_CHAT_ID}
+  webhook:
+    enabled: false
+    url: https://hooks.slack.com/services/xxx
+
+rules:
+  - condition: response_time > 2000
+    severity: warning
+    message: "⚠️ {name} slow: {response_time}ms"
+  - condition: status != expected
+    severity: critical
+    message: "🔴 {name} DOWN — HTTP {status}"

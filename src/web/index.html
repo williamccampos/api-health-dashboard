@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Health Dashboard</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; padding: 24px; }
+h1 { font-size: 1.4em; margin-bottom: 20px; color: #fff; }
+h1 span { color: #4da15e; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 16px; }
+.card { background: #1a1d27; border: 1px solid #2a2d37; border-radius: 12px; padding: 20px; transition: border-color 0.3s; }
+.card.up { border-left: 4px solid #22c55e; }
+.card.down { border-left: 4px solid #ef4444; }
+.card.pending { border-left: 4px solid #f59e0b; }
+.card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.card-name { font-weight: 600; font-size: 1em; }
+.badge { padding: 3px 10px; border-radius: 20px; font-size: 0.75em; font-weight: 600; text-transform: uppercase; }
+.badge.up { background: #22c55e20; color: #22c55e; }
+.badge.down { background: #ef444420; color: #ef4444; }
+.badge.pending { background: #f59e0b20; color: #f59e0b; }
+.metrics { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.metric { text-align: center; }
+.metric-value { font-size: 1.2em; font-weight: 700; color: #fff; }
+.metric-label { font-size: 0.7em; color: #888; text-transform: uppercase; }
+.url { font-size: 0.75em; color: #666; word-break: break-all; }
+.history { display: flex; gap: 2px; margin-top: 12px; align-items: flex-end; height: 30px; }
+.bar { flex: 1; border-radius: 2px; min-width: 3px; transition: height 0.3s; }
+.bar.ok { background: #22c55e; }
+.bar.fail { background: #ef4444; }
+.updated { text-align: center; margin-top: 20px; font-size: 0.75em; color: #555; }
+</style>
+</head>
+<body>
+<h1>🏥 API <span>Health</span> Dashboard</h1>
+<div class="grid" id="grid"></div>
+<div class="updated" id="updated"></div>
+
+<script>
+const grid = document.getElementById('grid');
+const updated = document.getElementById('updated');
+
+function render(data) {
+  grid.innerHTML = data.map(m => {
+    const bars = m.history.map(h => {
+      const height = h.ok ? Math.max(20, Math.min(100, (1 - h.responseTime / 3000) * 100)) : 100;
+      return `<div class="bar ${h.ok ? 'ok' : 'fail'}" style="height:${height}%" title="${h.responseTime}ms"></div>`;
+    }).join('');
+
+    return `<div class="card ${m.status}">
+      <div class="card-header">
+        <span class="card-name">${m.name}</span>
+        <span class="badge ${m.status}">${m.status}</span>
+      </div>
+      <div class="metrics">
+        <div class="metric"><div class="metric-value">${m.uptime}%</div><div class="metric-label">Uptime</div></div>
+        <div class="metric"><div class="metric-value">${m.avgResponseTime}ms</div><div class="metric-label">Avg Latency</div></div>
+        <div class="metric"><div class="metric-value">${m.lastCheck?.responseTime || '—'}ms</div><div class="metric-label">Last</div></div>
+      </div>
+      <div class="history">${bars}</div>
+      <div class="url">${m.url}</div>
+    </div>`;
+  }).join('');
+  updated.textContent = 'Last update: ' + new Date().toLocaleTimeString();
+}
+
+// WebSocket connection
+const ws = new WebSocket(`ws://${location.host}`);
+ws.onmessage = (e) => render(JSON.parse(e.data));
+ws.onclose = () => setTimeout(() => location.reload(), 3000);
+
+// Initial load
+fetch('/api/status').then(r => r.json()).then(render).catch(() => {});
+</script>
+</body>
+</html>
